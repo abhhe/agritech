@@ -5,6 +5,7 @@ import axe from 'axe-core';
 import { MemoryRouter } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { Layout } from './components/Layout';
+import { FormattedText } from './components/FormattedText';
 import Landing from './pages/Landing';
 import Dashboard from './pages/Dashboard';
 import Assistant from './pages/Assistant';
@@ -166,5 +167,19 @@ describe('Kisan Saathi AI Frontend & Accessibility Suite', () => {
       expect(axeRes.serious).toEqual([]);
       unmount();
     }
+  });
+
+  it('renders Markdown headings, lists, bold, and italic cleanly in FormattedText', () => {
+    render(
+      <FormattedText
+        text={
+          '### 1. Check Grain Moisture\n* **Step:** Dry grains.\n* **Why:** Prevents spoilage.\n\n*(Note: Prices vary daily.)*'
+        }
+      />
+    );
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('1. Check Grain Moisture');
+    expect(screen.getByText('Step:')).toBeInTheDocument();
+    expect(screen.getByText('Why:')).toBeInTheDocument();
+    expect(screen.getByText('(Note: Prices vary daily.)')).toBeInTheDocument();
   });
 });

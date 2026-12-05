@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Mic, Plus, Send, Trash2, Volume2, Wrench } from 'lucide-react';
+import { FormattedText } from '../components/FormattedText';
 import { useApp } from '../context/useApp';
 import { api, type ConversationSummary } from '../services/api';
 import { getDraft, saveDraft } from '../services/db';
@@ -291,13 +292,17 @@ export default function Assistant() {
                   className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm whitespace-pre-line ${
+                    className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm ${
                       m.role === 'user'
-                        ? 'bg-green-700 text-white'
+                        ? 'bg-green-700 text-white whitespace-pre-line'
                         : 'bg-stone-50 text-slate-900 border border-stone-200'
                     }`}
                   >
-                    <p>{m.content}</p>
+                    {m.role === 'assistant' ? (
+                      <FormattedText text={m.content} />
+                    ) : (
+                      <p>{m.content}</p>
+                    )}
 
                     {m.follow_up_questions && m.follow_up_questions.length > 0 && (
                       <div className="mt-2 pt-2 border-t border-stone-200 text-xs text-slate-700 space-y-1">

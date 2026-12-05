@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { IndianRupee, RefreshCw } from 'lucide-react';
 import { BIHAR_DISTRICTS } from '../constants/bihar';
+import { FormattedText } from '../components/FormattedText';
 import { useApp } from '../context/useApp';
 import { api, type MarketPricesResponse } from '../services/api';
 import { cacheMarket, getCachedMarket } from '../services/db';
@@ -290,11 +291,11 @@ export default function MandiPrices() {
         </div>
 
         {sellingGuidance && (
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 text-sm text-slate-800 whitespace-pre-line space-y-2">
+          <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 text-sm text-slate-800 space-y-2">
             <div className="text-[11px] font-bold text-amber-800">
               {sellingGuidance.is_fallback ? 'Reference Fallback' : `Gemini AI (${sellingGuidance.provider})`}
             </div>
-            <p>{sellingGuidance.guidance}</p>
+            <FormattedText text={sellingGuidance.guidance} />
           </div>
         )}
       </div>
