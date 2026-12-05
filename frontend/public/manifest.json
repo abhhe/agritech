@@ -1,0 +1,16 @@
+{
+  "name": "Kisan Saathi AI",
+  "short_name": "Kisan Saathi",
+  "description": "Your Intelligent Farming Companion for Bihar farmers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafaf7",
+  "theme_color": "#15803d",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
