@@ -442,6 +442,49 @@ class KisanSaathiBackendTests(unittest.TestCase):
             "https://kisan-saathi-ai.onrender.com",
         )
 
+    def test_16_weather_met_no_fallback_on_open_meteo_429(self) -> None:
+        from app.services import weather_service
+
+        weather_service._weather_cache.clear()
+        err_resp = MagicMock()
+        err_resp.raise_for_status.side_effect = RuntimeError("429 Too Many Requests")
+
+        met_resp = MagicMock()
+        met_resp.raise_for_status.return_value = None
+        met_resp.json.return_value = {
+            "properties": {
+                "timeseries": [
+                    {
+                        "time": "2026-12-05T07:00:00Z",
+                        "data": {
+                            "instant": {
+                                "details": {
+                                    "air_temperature": 23.5,
+                                    "relative_humidity": 55.0,
+                                    "wind_speed": 2.0,
+                                }
+                            },
+                            "next_1_hours": {"details": {"precipitation_amount": 0.0}},
+                        },
+                    }
+                ]
+            }
+        }
+
+        async def fake_get(url: str, **_: object):
+            if "open-meteo.com" in url:
+                return err_resp
+            return met_resp
+
+        with patch("app.services.weather_service.httpx.AsyncClient.get", side_effect=fake_get):
+            w = self.client.get("/api/weather?district=Patna")
+        self.assertEqual(w.status_code, 200)
+        body = w.json()
+        self.assertTrue(body["available"])
+        self.assertEqual(body["source"], "MET Norway Live API")
+        self.assertEqual(body["temperature_c"], 23.5)
+        weather_service._weather_cache.clear()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
