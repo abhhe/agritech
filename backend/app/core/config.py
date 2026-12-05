@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DATABASE_URL: str = "sqlite:///./kisan_saathi.db"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173"
+    CORS_ORIGIN_REGEX: str = r"^https://[a-zA-Z0-9-]+\.onrender\.com$"
 
     # Security & Rate Limiting
     SECRET_KEY: str = "dev-only-change-in-production"
@@ -23,6 +24,8 @@ class Settings(BaseSettings):
     # Optional Voice Provider ("browser" | "sarvam" | "bhashini")
     VOICE_PROVIDER: str = "browser"
     SARVAM_API_KEY: str = ""
+    BHASHINI_API_KEY: str = ""
+    BHASHINI_USER_ID: str = ""
 
     # External Data Modes
     # Weather: "open-meteo" (live, no key required) | "unavailable"

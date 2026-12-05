@@ -1,5 +1,9 @@
-const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+function normalizeApiBase(raw?: string): string {
+  const base = (raw || 'http://localhost:8000/api').trim().replace(/\/+$/, '');
+  return base.endsWith('/api') ? base : `${base}/api`;
+}
+
+const API_BASE = normalizeApiBase(import.meta.env.VITE_API_BASE_URL);
 
 export interface SystemStatus {
   app: string;

@@ -423,6 +423,25 @@ class KisanSaathiBackendTests(unittest.TestCase):
         self.assertEqual(rec_list.status_code, 200)
         self.assertEqual(len(rec_list.json()), 1)
 
+    def test_15_suggestions_and_render_cors_preflight(self) -> None:
+        sug = self.client.get("/api/assistant/suggestions?language=hi")
+        self.assertEqual(sug.status_code, 200)
+        self.assertIn("suggestions", sug.json())
+        self.assertIn("voice", sug.json())
+
+        cors = self.client.options(
+            "/api/status",
+            headers={
+                "Origin": "https://kisan-saathi-ai.onrender.com",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        self.assertEqual(cors.status_code, 200)
+        self.assertEqual(
+            cors.headers.get("access-control-allow-origin"),
+            "https://kisan-saathi-ai.onrender.com",
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
