@@ -17,7 +17,7 @@ class Settings(BaseSettings):
 
     # Gemini AI Configuration (backend-only)
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-3.8-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     AI_TIMEOUT_SECONDS: float = 20.0
     AI_MAX_RETRIES: int = 2
 

@@ -53,7 +53,7 @@ async def analyze_crop_diagnosis(
             try:
                 async with httpx.AsyncClient(timeout=settings.AI_TIMEOUT_SECONDS) as client:
                     resp = await client.post(url, headers=headers, json=payload)
-                    if resp.status_code in (400, 401, 403):
+                    if resp.status_code in (400, 401, 403, 404):
                         break
                     resp.raise_for_status()
                     raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()

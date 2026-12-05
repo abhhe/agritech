@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -22,10 +23,23 @@ from app.database.session import init_db
 settings = get_settings()
 
 
+logger = logging.getLogger("kisan_saathi.startup")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     if settings.ENVIRONMENT.lower() == "production" and settings.SECRET_KEY == "dev-only-change-in-production":
         raise RuntimeError("SECRET_KEY must be changed from the development default in production.")
+    logger.info(
+        "Startup config: env=%s gemini_configured=%s gemini_model=%s weather_mode=%s market_mode=%s agmarknet_configured=%s voice_provider=%s",
+        settings.ENVIRONMENT,
+        bool(settings.GEMINI_API_KEY.strip()),
+        settings.GEMINI_MODEL,
+        settings.WEATHER_MODE,
+        settings.MARKET_MODE,
+        bool(settings.AGMARKNET_API_KEY.strip()),
+        settings.VOICE_PROVIDER,
+    )
     init_db()
     yield
 

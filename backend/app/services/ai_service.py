@@ -125,6 +125,9 @@ async def generate_assistant_reply(
                     if resp.status_code in (400, 401, 403):
                         fallback_reason = f"Gemini API key was rejected or invalid (HTTP {resp.status_code})."
                         break
+                    if resp.status_code == 404:
+                        fallback_reason = f"Gemini model '{settings.GEMINI_MODEL}' was not found (HTTP 404)."
+                        break
                     resp.raise_for_status()
                     reply_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
                 return AssistantReply(
