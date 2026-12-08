@@ -19,6 +19,7 @@ export interface SystemStatus {
 export interface AuthResponse {
   token: string;
   username: string;
+  role?: string;
   client_id: string;
   name: string;
   district: string;
@@ -142,6 +143,8 @@ export interface MarketPriceItem {
   market_name: string;
   commodity: string;
   commodity_hi: string;
+  variety?: string;
+  grade?: string;
   min_price: number;
   max_price: number;
   modal_price: number;
@@ -230,7 +233,9 @@ export const api = {
   register: (payload: {
     username: string;
     password: string;
+    role?: string;
     name: string;
+    state?: string;
     district: string;
     village: string;
     preferred_language: string;
@@ -349,6 +354,7 @@ export const api = {
     district: string;
     market: string;
     crop: string;
+    grade?: string;
     include_sample: boolean;
   }) =>
     request<MarketPricesResponse>(
@@ -356,8 +362,140 @@ export const api = {
         params.district
       )}&market=${encodeURIComponent(params.market)}&crop=${encodeURIComponent(
         params.crop
-      )}&include_sample=${params.include_sample}`
+      )}&grade=${encodeURIComponent(params.grade || 'All')}&include_sample=${params.include_sample}`
     ),
+  compareMarkets: (payload: Record<string, unknown>) =>
+    request<{
+      comparison_id: number | null;
+      commodity: string;
+      grade: string;
+      quantity_qtl: number;
+      origin_district: string;
+      available: boolean;
+      contains_sample_data: boolean;
+      ranked_options: Array<{
+        rank: number;
+        option_type: string;
+        market_name: string;
+        district: string;
+        commodity: string;
+        grade: string;
+        unit: string;
+        price_date: string;
+        source: string;
+        is_sample: boolean;
+        is_verified_buyer: boolean;
+        delta_vs_best: number;
+        calculation: {
+          modal_price_per_qtl: number;
+          quantity_qtl: number;
+          gross_value: number;
+          transport_cost: number;
+          handling_cost: number;
+          market_charges: number;
+          other_expenses: number;
+          total_expenses: number;
+          net_realization: number;
+          net_per_quintal: number;
+          cost_per_quintal: number;
+          transport_source: string;
+          disclaimer: string;
+        };
+      }>;
+      best_option: unknown;
+      highest_headline_option: unknown;
+      headline_vs_net_note: string | null;
+      notice: string | null;
+    }>('/markets/compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  getAiMarketAdvice: (payload: Record<string, unknown>) =>
+    request<{
+      advice: string;
+      provider: string;
+      is_fallback: boolean;
+      sources: string[];
+      disclaimer: string;
+    }>('/markets/ai-advice', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  getFarmerDashboard: (clientId: string) =>
+    request<{
+      produce_count: number;
+      open_requests: number;
+      pending_offers: number;
+      active_orders: number;
+    }>(`/farmer/dashboard?client_id=${encodeURIComponent(clientId)}`),
+  createProduce: (payload: Record<string, unknown>) =>
+    request<Record<string, unknown>>('/produce', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  listProduce: (mineOnly = true) =>
+    request<Array<Record<string, unknown>>>(`/produce?mine_only=${mineOnly}`),
+  upsertBuyerProfile: (payload: Record<string, unknown>) =>
+    request<Record<string, unknown>>('/buyers/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  getMyBuyerProfile: () =>
+    request<Record<string, unknown> | null>('/buyers/profile/me'),
+  listBuyerDemands: (verifiedOnly = false) =>
+    request<Array<Record<string, unknown>>>(`/buyers/demands?verified_only=${verifiedOnly}`),
+  createBuyerDemand: (payload: Record<string, unknown>) =>
+    request<Record<string, unknown>>('/buyers/demands', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  createSellingRequest: (payload: Record<string, unknown>) =>
+    request<Record<string, unknown>>('/orders/requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  listSellingRequests: (mineOnly = false) =>
+    request<Array<Record<string, unknown>>>(`/orders/requests?mine_only=${mineOnly}`),
+  submitBuyerOffer: (requestId: number, payload: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/orders/requests/${requestId}/offers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  listOffersForRequest: (requestId: number) =>
+    request<Array<Record<string, unknown>>>(`/orders/requests/${requestId}/offers`),
+  acceptOffer: (offerId: number) =>
+    request<Record<string, unknown>>(`/orders/offers/${offerId}/accept`, { method: 'POST' }),
+  rejectOffer: (offerId: number) =>
+    request<Record<string, unknown>>(`/orders/offers/${offerId}/reject`, { method: 'POST' }),
+  listOrders: () => request<Array<Record<string, unknown>>>('/orders'),
+  updateOrderDelivery: (orderId: number, payload: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/orders/${orderId}/delivery`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  updateOrderPayment: (orderId: number, payload: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/orders/${orderId}/payment`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  listBuyerVerifications: (status = 'pending') =>
+    request<Array<Record<string, unknown>>>(`/admin/verifications?status=${encodeURIComponent(status)}`),
+  verifyBuyer: (buyerId: number, payload: { status: 'verified' | 'rejected'; notes: string }) =>
+    request<Record<string, unknown>>(`/admin/buyers/${buyerId}/verify`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  getAdminMonitoring: () => request<Record<string, unknown>>('/admin/monitoring'),
   getMarketSellingGuidance: (payload: {
     district: string;
     crop: string;

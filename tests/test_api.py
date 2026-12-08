@@ -485,6 +485,257 @@ class KisanSaathiBackendTests(unittest.TestCase):
         self.assertEqual(body["temperature_c"], 23.5)
         weather_service._weather_cache.clear()
 
+    def test_17_net_realization_and_market_comparison_with_ai_fallback(self) -> None:
+        nr = self.client.post(
+            "/api/markets/net-realization",
+            json={
+                "modal_price_per_qtl": 2200,
+                "quantity_qtl": 10,
+                "distance_km": 20,
+                "cost_per_km_per_qtl": 0.5,
+                "base_loading_cost": 100,
+                "handling_cost_per_qtl": 25,
+                "mandi_fee_pct": 1.0,
+                "other_expenses": 50,
+            },
+        )
+        self.assertEqual(nr.status_code, 200)
+        d = nr.json()
+        # gross = 22000, transport = 20*0.5*10 + 100 = 200, handling = 250, charges = 220, other = 50 -> total = 720 -> net = 21280
+        self.assertEqual(d["gross_value"], 22000.0)
+        self.assertEqual(d["total_expenses"], 720.0)
+        self.assertEqual(d["net_realization"], 21280.0)
+
+        cmp_res = self.client.post(
+            "/api/markets/compare",
+            json={
+                "client_id": "test-cmp",
+                "origin_district": "Patna",
+                "commodity": "Paddy",
+                "grade": "FAQ",
+                "quantity_qtl": 20,
+                "include_sample": True,
+            },
+        )
+        self.assertEqual(cmp_res.status_code, 200)
+        cbody = cmp_res.json()
+        self.assertTrue(cbody["available"])
+        self.assertTrue(cbody["contains_sample_data"])
+        self.assertGreaterEqual(len(cbody["ranked_options"]), 2)
+        self.assertGreaterEqual(
+            cbody["ranked_options"][0]["calculation"]["net_realization"],
+            cbody["ranked_options"][1]["calculation"]["net_realization"],
+        )
+
+        adv = self.client.post(
+            "/api/markets/ai-advice",
+            json={
+                "comparison_id": cbody["comparison_id"],
+                "language": "te",
+                "commodity": "Paddy",
+                "origin_district": "Patna",
+                "quantity_qtl": 20,
+            },
+        )
+        self.assertEqual(adv.status_code, 200)
+        self.assertTrue(adv.json()["is_fallback"])
+        self.assertIn("సిఫార్సు", adv.json()["advice"])
+
+    def test_18_rbac_buyer_verification_and_admin_approval(self) -> None:
+        from app.models.entities import User
+
+        reg_buyer = self.client.post(
+            "/api/auth/register",
+            json={"username": "buyer_patna", "password": "password123", "role": "buyer", "name": "AgriCorp"},
+        )
+        self.assertEqual(reg_buyer.status_code, 200)
+        b_token = reg_buyer.json()["token"]
+        b_hdr = {"Authorization": f"Bearer {b_token}"}
+
+        prof = self.client.post(
+            "/api/buyers/profile",
+            headers=b_hdr,
+            json={
+                "business_name": "Patna Grain Traders",
+                "buyer_type": "Wholesaler",
+                "license_or_gst": "10ABCDE1234F1Z5",
+                "district": "Patna",
+            },
+        )
+        self.assertEqual(prof.status_code, 200)
+        buyer_id = prof.json()["id"]
+        self.assertEqual(prof.json()["verification_status"], "pending")
+
+        # Unverified buyer cannot publish live demand
+        unverified_demand = self.client.post(
+            "/api/buyers/demands",
+            headers=b_hdr,
+            json={
+                "commodity": "Paddy",
+                "grade": "FAQ",
+                "required_quantity_qtl": 50,
+                "offered_price_per_qtl": 2300,
+                "delivery_location": "Patna",
+            },
+        )
+        self.assertEqual(unverified_demand.status_code, 403)
+
+        # Create admin user directly in DB and login
+        self.client.post(
+            "/api/auth/register",
+            json={"username": "platform_admin", "password": "adminpassword", "role": "farmer"},
+        )
+        db = SessionLocal()
+        try:
+            u = db.query(User).filter(User.username == "platform_admin").first()
+            u.role = "admin"
+            db.commit()
+        finally:
+            db.close()
+
+        adm_login = self.client.post(
+            "/api/auth/login",
+            json={"username": "platform_admin", "password": "adminpassword"},
+        )
+        adm_hdr = {"Authorization": f"Bearer {adm_login.json()['token']}"}
+
+        # Buyer cannot access admin endpoint
+        self.assertEqual(self.client.get("/api/admin/verifications", headers=b_hdr).status_code, 403)
+
+        # Admin approves buyer
+        ver = self.client.patch(
+            f"/api/admin/buyers/{buyer_id}/verify",
+            headers=adm_hdr,
+            json={"status": "verified", "notes": "GST verified"},
+        )
+        self.assertEqual(ver.status_code, 200)
+        self.assertEqual(ver.json()["verification_status"], "verified")
+
+        # Now buyer can publish demand
+        dem = self.client.post(
+            "/api/buyers/demands",
+            headers=b_hdr,
+            json={
+                "commodity": "Paddy",
+                "grade": "FAQ",
+                "required_quantity_qtl": 50,
+                "offered_price_per_qtl": 2320,
+                "delivery_location": "Patna",
+            },
+        )
+        self.assertEqual(dem.status_code, 200)
+        self.assertEqual(dem.json()["verification_status"], "verified")
+
+    def test_19_end_to_end_selling_request_offer_order_delivery_payment(self) -> None:
+        reg_f = self.client.post(
+            "/api/auth/register",
+            json={"username": "farmer_e2e", "password": "password123", "role": "farmer", "name": "Mohan"},
+        )
+        f_hdr = {"Authorization": f"Bearer {reg_f.json()['token']}"}
+        f_cid = reg_f.json()["client_id"]
+
+        b_login = self.client.post(
+            "/api/auth/login",
+            json={"username": "buyer_patna", "password": "password123"},
+        )
+        b_hdr = {"Authorization": f"Bearer {b_login.json()['token']}"}
+
+        # Farmer registers produce
+        prod = self.client.post(
+            "/api/produce",
+            headers=f_hdr,
+            json={"commodity": "Paddy", "grade": "FAQ", "quantity_qtl": 25, "district": "Patna"},
+        )
+        self.assertEqual(prod.status_code, 200)
+
+        # Farmer creates selling request
+        sreq = self.client.post(
+            "/api/orders/requests",
+            headers=f_hdr,
+            json={
+                "produce_listing_id": prod.json()["id"],
+                "commodity": "Paddy",
+                "grade": "FAQ",
+                "quantity_qtl": 25,
+                "asking_price_per_qtl": 2300,
+            },
+        )
+        self.assertEqual(sreq.status_code, 200)
+        req_id = sreq.json()["id"]
+
+        # Buyer submits offer
+        off = self.client.post(
+            f"/api/orders/requests/{req_id}/offers",
+            headers=b_hdr,
+            json={"offered_price_per_qtl": 2310, "quantity_qtl": 25, "transport_borne_by": "buyer"},
+        )
+        self.assertEqual(off.status_code, 200)
+        offer_id = off.json()["id"]
+
+        # Farmer accepts offer -> order created
+        acc = self.client.post(f"/api/orders/offers/{offer_id}/accept", headers=f_hdr)
+        self.assertEqual(acc.status_code, 200)
+        order_id = acc.json()["order_id"]
+        self.assertEqual(acc.json()["net_payable"], 2310 * 25)
+
+        # Delivery & payment progression
+        d1 = self.client.patch(
+            f"/api/orders/{order_id}/delivery",
+            headers=f_hdr,
+            json={"status": "dispatched", "vehicle_no": "BR01AB1234"},
+        )
+        self.assertEqual(d1.status_code, 200)
+        d2 = self.client.patch(
+            f"/api/orders/{order_id}/delivery",
+            headers=b_hdr,
+            json={"status": "delivered"},
+        )
+        self.assertEqual(d2.status_code, 200)
+        pay = self.client.patch(
+            f"/api/orders/{order_id}/payment",
+            headers=b_hdr,
+            json={"payment_status": "paid", "reference_no": "UTR998877"},
+        )
+        self.assertEqual(pay.status_code, 200)
+        self.assertEqual(pay.json()["payment_status"], "paid")
+
+        # Farmer dashboard reflects counts
+        dash = self.client.get(f"/api/farmer/dashboard?client_id={f_cid}", headers=f_hdr)
+        self.assertEqual(dash.status_code, 200)
+        self.assertEqual(dash.json()["produce_count"], 1)
+        self.assertEqual(dash.json()["active_orders"], 1)
+
+    def test_20_qa_regressions_zero_handling_and_invalid_target_buyer(self) -> None:
+        # Zero handling override must yield 0.0 handling_cost for verified buyer options too
+        cmp_res = self.client.post(
+            "/api/markets/compare",
+            json={
+                "origin_district": "Patna",
+                "commodity": "Paddy",
+                "grade": "FAQ",
+                "quantity_qtl": 10,
+                "include_sample": False,
+                "custom_handling_per_qtl": 0.0,
+            },
+        )
+        self.assertEqual(cmp_res.status_code, 200)
+        buyer_opts = [o for o in cmp_res.json()["ranked_options"] if o["option_type"] == "verified_buyer"]
+        self.assertGreaterEqual(len(buyer_opts), 1)
+        self.assertEqual(buyer_opts[0]["calculation"]["handling_cost"], 0.0)
+
+        # Invalid target_buyer_id must return 404 instead of 200/500
+        f_login = self.client.post(
+            "/api/auth/login",
+            json={"username": "farmer_e2e", "password": "password123"},
+        )
+        f_hdr = {"Authorization": f"Bearer {f_login.json()['token']}"}
+        bad_sr = self.client.post(
+            "/api/orders/requests",
+            headers=f_hdr,
+            json={"target_buyer_id": 99999, "commodity": "Paddy", "grade": "FAQ", "quantity_qtl": 10},
+        )
+        self.assertEqual(bad_sr.status_code, 404)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

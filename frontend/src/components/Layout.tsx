@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
-  CloudSun,
   Home,
-  MessageSquare,
+  IndianRupee,
+  LayoutDashboard,
+  Scale,
   Settings,
+  ShoppingBag,
   Sprout,
   User,
-  Wheat,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -15,27 +16,26 @@ import { useApp } from '../context/useApp';
 import { LANGUAGE_OPTIONS, type SupportedLanguage } from '../translations';
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { isOnline, language, setLanguage, authUser, name, t } = useApp();
+  const { isOnline, language, setLanguage, authUser, authRole, name, t } = useApp();
 
   const desktopNav = [
     { to: '/', label: t.nav.landing },
     { to: '/dashboard', label: t.nav.dashboard },
-    { to: '/assistant', label: t.nav.assistant },
-    { to: '/diagnosis', label: t.nav.diagnosis },
-    { to: '/recommendations', label: t.nav.recommendations },
-    { to: '/weather', label: t.nav.weather },
     { to: '/markets', label: t.nav.markets },
-    { to: '/schemes', label: t.nav.schemes },
-    { to: '/knowledge', label: t.nav.knowledge },
+    { to: '/compare', label: t.nav.compare },
+    { to: '/buyers', label: t.nav.buyers },
+    { to: '/orders', label: t.nav.orders },
+    { to: '/assistant', label: t.nav.assistant },
+    ...(authRole === 'admin' ? [{ to: '/admin', label: t.nav.admin }] : []),
     { to: '/profile', label: t.nav.profile },
   ];
 
   const mobileBottomNav = [
-    { to: '/', label: language === 'en' ? 'Home' : 'होम', icon: Home },
-    { to: '/assistant', label: language === 'en' ? 'AI Help' : 'AI मदद', icon: MessageSquare },
-    { to: '/recommendations', label: language === 'en' ? 'Crops' : 'फसल', icon: Wheat },
-    { to: '/weather', label: language === 'en' ? 'Weather' : 'मौसम', icon: CloudSun },
-    { to: '/profile', label: language === 'en' ? 'Profile' : 'प्रोफाइल', icon: User },
+    { to: '/', label: t.nav.landing, icon: Home },
+    { to: '/markets', label: t.nav.markets, icon: IndianRupee },
+    { to: '/compare', label: t.nav.compare, icon: Scale },
+    { to: '/orders', label: t.nav.orders, icon: ShoppingBag },
+    { to: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
   ];
 
   return (
@@ -58,7 +58,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {t.brand}
               </div>
               <div className="text-[11px] text-slate-500 hidden sm:block">
-                AgriTech Bihar
+                Market Intelligence
               </div>
             </div>
           </Link>

@@ -32,6 +32,12 @@ export default function Dashboard() {
   const [loadingWeather, setLoadingWeather] = useState(true);
   const [recentConvCount, setRecentConvCount] = useState(0);
   const [savedRecCount, setSavedRecCount] = useState(0);
+  const [marketSummary, setMarketSummary] = useState({
+    produce_count: 0,
+    open_requests: 0,
+    pending_offers: 0,
+    active_orders: 0,
+  });
 
   useEffect(() => {
     let active = true;
@@ -39,15 +45,22 @@ export default function Dashboard() {
     const load = async () => {
       if (isOnline) {
         try {
-          const [w, convs, recs] = await Promise.all([
+          const [w, convs, recs, dash] = await Promise.all([
             api.getWeather(district),
             api.listConversations(clientId),
             api.listSavedRecommendations(clientId),
+            api.getFarmerDashboard(clientId).catch(() => ({
+              produce_count: 0,
+              open_requests: 0,
+              pending_offers: 0,
+              active_orders: 0,
+            })),
           ]);
           if (active) {
             setWeather(w);
             setRecentConvCount(convs.length);
             setSavedRecCount(recs.length);
+            setMarketSummary(dash);
           }
           if (w.available) {
             await cacheWeather(district, w);
@@ -96,6 +109,28 @@ export default function Dashboard() {
           ))}
         </select>
       </div>
+
+      {/* MANDISETU Market & Selling Summary */}
+      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Link to="/compare" className="bg-green-700 text-white rounded-2xl p-4 hover:bg-green-800">
+          <div className="text-xs opacity-90">Quick Action</div>
+          <div className="text-base font-bold mt-1">{t.nav.compare} →</div>
+        </Link>
+        <Link to="/orders" className="bg-white rounded-2xl border border-stone-200 p-4 hover:border-green-400">
+          <div className="text-xs text-slate-500">Registered Produce</div>
+          <div className="text-2xl font-bold text-slate-900 mt-0.5">{marketSummary.produce_count}</div>
+        </Link>
+        <Link to="/orders" className="bg-white rounded-2xl border border-stone-200 p-4 hover:border-green-400">
+          <div className="text-xs text-slate-500">Open Requests / Offers</div>
+          <div className="text-2xl font-bold text-slate-900 mt-0.5">
+            {marketSummary.open_requests} / {marketSummary.pending_offers}
+          </div>
+        </Link>
+        <Link to="/orders" className="bg-white rounded-2xl border border-stone-200 p-4 hover:border-green-400">
+          <div className="text-xs text-slate-500">Active Orders</div>
+          <div className="text-2xl font-bold text-green-800 mt-0.5">{marketSummary.active_orders}</div>
+        </Link>
+      </section>
 
       {/* Weather Summary (Honest: shown only when live data exists) */}
       <section className="bg-white rounded-2xl border border-stone-200 p-5">

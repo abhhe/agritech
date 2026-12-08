@@ -25,6 +25,8 @@ export interface AppContextValue extends FarmerState {
   clientId: string;
   authUser: string | null;
   setAuthUser: (u: string | null) => void;
+  authRole: string;
+  setAuthRole: (r: string) => void;
   t: AppTranslations;
 }
 

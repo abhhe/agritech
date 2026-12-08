@@ -29,10 +29,10 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(actual_b64, expected_b64)
 
 
-def create_session_token(user_id: int, username: str) -> str:
+def create_session_token(user_id: int, username: str, role: str = "farmer") -> str:
     settings = get_settings()
     exp = int(time.time()) + 86400 * 7
-    payload = f"{user_id}:{username}:{exp}"
+    payload = f"{user_id}:{username}:{role}:{exp}"
     sig = hmac.new(settings.SECRET_KEY.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     raw = f"{payload}:{sig}".encode("utf-8")
     return base64.urlsafe_b64encode(raw).decode("ascii")
@@ -42,8 +42,16 @@ def verify_session_token(token: str) -> dict[str, str | int] | None:
     settings = get_settings()
     try:
         decoded = base64.urlsafe_b64decode(token.encode("ascii")).decode("utf-8")
-        user_id_s, username, exp_s, sig = decoded.split(":", 3)
-        payload = f"{user_id_s}:{username}:{exp_s}"
+        parts = decoded.split(":")
+        if len(parts) == 5:
+            user_id_s, username, role, exp_s, sig = parts
+            payload = f"{user_id_s}:{username}:{role}:{exp_s}"
+        elif len(parts) == 4:
+            user_id_s, username, exp_s, sig = parts
+            role = "farmer"
+            payload = f"{user_id_s}:{username}:{exp_s}"
+        else:
+            return None
         expected_sig = hmac.new(
             settings.SECRET_KEY.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256
         ).hexdigest()
@@ -51,7 +59,7 @@ def verify_session_token(token: str) -> dict[str, str | int] | None:
             return None
         if int(exp_s) < int(time.time()):
             return None
-        return {"user_id": int(user_id_s), "username": username}
+        return {"user_id": int(user_id_s), "username": username, "role": role}
     except Exception:
         return None
 

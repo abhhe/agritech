@@ -27,6 +27,7 @@ export default function Profile() {
     setClientId,
     authUser,
     setAuthUser,
+    setAuthRole,
     isOnline,
     language,
     t,
@@ -53,6 +54,7 @@ export default function Profile() {
 
   // Optional Account Auth
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authRoleInput, setAuthRoleInput] = useState<'farmer' | 'buyer' | 'fpo_admin'>('farmer');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
@@ -92,7 +94,9 @@ export default function Profile() {
           ? await api.register({
               username,
               password,
+              role: authRoleInput,
               name: formName,
+              state: 'Bihar',
               district: formDistrict,
               village: formVillage,
               preferred_language: language,
@@ -101,6 +105,7 @@ export default function Profile() {
       localStorage.setItem('kisan_auth_token', res.token);
       localStorage.setItem('kisan_auth_user', res.username);
       setAuthUser(res.username);
+      setAuthRole(res.role || 'farmer');
       setClientId(res.client_id);
       setPassword('');
     } catch (err) {
@@ -116,7 +121,9 @@ export default function Profile() {
     }
     localStorage.removeItem('kisan_auth_token');
     localStorage.removeItem('kisan_auth_user');
+    localStorage.removeItem('mandisetu_auth_role');
     setAuthUser(null);
+    setAuthRole('farmer');
   };
 
   const deleteConv = async (id: number) => {
@@ -171,7 +178,7 @@ export default function Profile() {
               {authMode === 'login' ? 'Create new account' : 'Already have an account? Login'}
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <input
               type="text"
               required
@@ -192,6 +199,18 @@ export default function Profile() {
               placeholder="Password (min 6 chars)"
               className="h-11 px-3 rounded-xl border border-stone-300 text-sm"
             />
+            {authMode === 'register' && (
+              <select
+                value={authRoleInput}
+                onChange={(e) => setAuthRoleInput(e.target.value as 'farmer' | 'buyer' | 'fpo_admin')}
+                aria-label="Account Role"
+                className="h-11 px-3 rounded-xl border border-stone-300 bg-white text-sm"
+              >
+                <option value="farmer">Farmer</option>
+                <option value="buyer">Buyer</option>
+                <option value="fpo_admin">FPO Admin</option>
+              </select>
+            )}
             <button
               type="submit"
               className="h-11 px-5 rounded-xl bg-green-700 text-white font-bold text-sm hover:bg-green-800 cursor-pointer"
@@ -200,6 +219,47 @@ export default function Profile() {
             </button>
           </div>
           {authError && <div className="text-xs text-red-700">{authError}</div>}
+          <div className="pt-2 border-t border-stone-200 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500">Quick Demo Accounts:</span>
+            <button
+              type="button"
+              onClick={async () => {
+                setAuthError(null);
+                try {
+                  const res = await api.login({ username: 'demo_farmer', password: 'demo1234' });
+                  localStorage.setItem('kisan_auth_token', res.token);
+                  localStorage.setItem('kisan_auth_user', res.username);
+                  setAuthUser(res.username);
+                  setAuthRole(res.role || 'farmer');
+                  setClientId(res.client_id);
+                } catch (err) {
+                  setAuthError(err instanceof Error ? err.message : 'Demo login failed.');
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 cursor-pointer"
+            >
+              Demo Farmer (demo_farmer)
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                setAuthError(null);
+                try {
+                  const res = await api.login({ username: 'demo_admin', password: 'demo1234' });
+                  localStorage.setItem('kisan_auth_token', res.token);
+                  localStorage.setItem('kisan_auth_user', res.username);
+                  setAuthUser(res.username);
+                  setAuthRole(res.role || 'admin');
+                  setClientId(res.client_id);
+                } catch (err) {
+                  setAuthError(err instanceof Error ? err.message : 'Demo login failed.');
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg bg-stone-100 border border-stone-300 text-slate-800 text-xs font-bold hover:bg-stone-200 cursor-pointer"
+            >
+              Demo Admin (demo_admin)
+            </button>
+          </div>
         </form>
       )}
 

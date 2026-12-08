@@ -31,6 +31,24 @@ def get_optional_user(
     return db.query(User).filter(User.id == int(payload["user_id"])).first()
 
 
+def get_current_user(user: User | None = Depends(get_optional_user)) -> User:
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    return user
+
+
+def require_role(*allowed_roles: str):
+    def _checker(user: User = Depends(get_current_user)) -> User:
+        if user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Access denied for role '{user.role}'. Required: {', '.join(allowed_roles)}.",
+            )
+        return user
+
+    return _checker
+
+
 @router.post("/register", response_model=AuthResponse)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.username == payload.username).first()
@@ -40,6 +58,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     user = User(
         username=payload.username,
         password_hash=hash_password(payload.password),
+        role=payload.role,
     )
     db.add(user)
     db.flush()
@@ -49,6 +68,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         client_id=client_id,
         user_id=user.id,
         name=payload.name,
+        state=payload.state,
         district=payload.district,
         village=payload.village,
         preferred_language=payload.preferred_language,
@@ -56,10 +76,11 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     db.add(profile)
     db.commit()
 
-    token = create_session_token(user.id, user.username)
+    token = create_session_token(user.id, user.username, user.role)
     return AuthResponse(
         token=token,
         username=user.username,
+        role=user.role,
         client_id=client_id,
         name=profile.name,
         district=profile.district,
@@ -74,10 +95,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
     profile = db.query(FarmerProfile).filter(FarmerProfile.user_id == user.id).first()
     client_id = profile.client_id if profile else f"user-{user.id}-{user.username}"
-    token = create_session_token(user.id, user.username)
+    token = create_session_token(user.id, user.username, user.role)
     return AuthResponse(
         token=token,
         username=user.username,
+        role=user.role,
         client_id=client_id,
         name=profile.name if profile else user.username,
         district=profile.district if profile else "Patna",

@@ -76,29 +76,32 @@ export default function Landing() {
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 border border-green-200 text-green-800 text-xs font-bold">
               <Sprout className="w-4 h-4" />
-              <span>AgriTech Bihar • {t.brand}</span>
+              <span>{t.brand} • Market Intelligence</span>
             </div>
 
             <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 leading-tight">
-              {hi
-                ? 'किसान साथी AI — आपकी खेती का भरोसेमंद डिजिटल सहयोगी'
-                : 'Kisan Saathi AI — Your Intelligent Farming Companion'}
+              {language === 'te'
+                ? 'మండిసేతు — మీ పంటకు అసలైన నికర ఆదాయం తెలుసుకోండి'
+                : hi
+                  ? 'मंडीसेतु — बेचने से पहले अपनी फसल की असली शुद्ध कमाई जानें'
+                  : 'MANDISETU — Know Your Real Net Return Before You Sell'}
             </h1>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-              {hi
-                ? 'बिहार के किसानों के लिए सरल भाषा में फसल सलाह, रोग जांच, लाइव मौसम, मंडी भाव और सरकारी योजनाओं की जानकारी—मोबाइल-प्रथम और ऑफ़लाइन-सहायक।'
-                : 'Practical, mobile-first agricultural guidance for Bihar farmers—AI farming assistant, crop disease diagnosis, live weather, mandi prices, and verified government schemes.'}
+              {language === 'te'
+                ? 'మండి ధరలను పోల్చండి, రవాణా మరియు ఇతర ఖర్చుల తర్వాత నికర ఆదాయాన్ని లెక్కించండి, AI సలహాలు పొందండి మరియు ధృవీకరించబడిన కొనుగోలుదారులతో కనెక్ట్ అవ్వండి।'
+                : hi
+                  ? 'मंडी भाव की तुलना करें, परिवहन व खर्च के बाद शुद्ध प्राप्ति की गणना करें, Gemini AI सलाह पाएं और सत्यापित खरीदारों से जुड़ें।'
+                  : 'Compare mandi prices, calculate deterministic net realization after transport and handling, get grounded Gemini AI insights, and connect with verified buyers.'}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3">
             <Link
-              to="/assistant"
+              to="/compare"
               className="inline-flex items-center justify-center gap-2 px-5 h-12 rounded-xl bg-green-700 text-white font-bold text-sm hover:bg-green-800 transition-colors"
             >
-              <MessageSquare className="w-4 h-4" />
-              <span>{hi ? 'AI सहायक से पूछें' : 'Ask AI Assistant'}</span>
+              <span>{t.nav.compare}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { IndianRupee, RefreshCw } from 'lucide-react';
 import { BIHAR_DISTRICTS } from '../constants/bihar';
 import { FormattedText } from '../components/FormattedText';
@@ -16,7 +17,8 @@ export default function MandiPrices() {
   const [district, setDistrict] = useState('All');
   const [market, setMarket] = useState('All');
   const [crop, setCrop] = useState('All');
-  const [includeSample, setIncludeSample] = useState(false);
+  const [grade, setGrade] = useState('All');
+  const [includeSample, setIncludeSample] = useState(true);
 
   const [data, setData] = useState<MarketPricesResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,7 +31,7 @@ export default function MandiPrices() {
 
   const loadPrices = async (sampleFlag = includeSample) => {
     setLoading(true);
-    const cacheKey = `${stateName}:${district}:${market}:${crop}:${sampleFlag}`;
+    const cacheKey = `${stateName}:${district}:${market}:${crop}:${grade}:${sampleFlag}`;
     if (isOnline) {
       try {
         const res = await api.getMarketPrices({
@@ -37,6 +39,7 @@ export default function MandiPrices() {
           district,
           market,
           crop,
+          grade,
           include_sample: sampleFlag,
         });
         setData(res);
@@ -64,7 +67,7 @@ export default function MandiPrices() {
 
   useEffect(() => {
     let active = true;
-    const cacheKey = `${stateName}:${district}:${market}:${crop}:${includeSample}`;
+    const cacheKey = `${stateName}:${district}:${market}:${crop}:${grade}:${includeSample}`;
     (async () => {
       if (isOnline) {
         try {
@@ -73,6 +76,7 @@ export default function MandiPrices() {
             district,
             market,
             crop,
+            grade,
             include_sample: includeSample,
           });
           if (active) setData(res);
@@ -102,7 +106,7 @@ export default function MandiPrices() {
     return () => {
       active = false;
     };
-  }, [stateName, district, market, crop, includeSample, isOnline, hi]);
+  }, [stateName, district, market, crop, grade, includeSample, isOnline, hi]);
 
   return (
     <div className="space-y-5">
@@ -138,7 +142,7 @@ export default function MandiPrices() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
           <select value={stateName} disabled aria-label="State" className="h-11 px-3 rounded-xl border border-stone-300 bg-stone-50 text-sm">
             <option value="Bihar">Bihar</option>
           </select>
@@ -178,6 +182,18 @@ export default function MandiPrices() {
               <option key={c} value={c}>{c === 'All' ? (hi ? 'सभी फसलें' : 'All Crops') : c}</option>
             ))}
           </select>
+
+          <select
+            value={grade}
+            onChange={(e) => setGrade(e.target.value)}
+            aria-label="Grade"
+            className="h-11 px-3 rounded-xl border border-stone-300 bg-white text-sm"
+          >
+            <option value="All">All Grades</option>
+            <option value="FAQ">FAQ</option>
+            <option value="Grade A">Grade A</option>
+            <option value="Grade B">Grade B</option>
+          </select>
         </div>
       </div>
 
@@ -207,11 +223,14 @@ export default function MandiPrices() {
             >
               <div>
                 <div className="font-bold text-base text-slate-900">
-                  {hi ? item.commodity_hi : item.commodity} — {item.district}, {item.state}
+                  {hi ? item.commodity_hi : item.commodity} ({item.grade || 'Not Specified'}) — {item.district}, {item.state}
                 </div>
                 <div className="text-sm text-slate-600">{item.market_name}</div>
-                <div className="text-xs text-slate-500 mt-1">
-                  {item.price_date} • {item.source}
+                <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-3">
+                  <span>{item.price_date} • {item.source}</span>
+                  <Link to="/compare" className="text-green-700 font-bold hover:underline">
+                    Calculate Net Return →
+                  </Link>
                 </div>
               </div>
 

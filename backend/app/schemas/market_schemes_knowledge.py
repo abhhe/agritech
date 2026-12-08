@@ -7,6 +7,8 @@ class MarketPriceItem(BaseModel):
     market_name: str
     commodity: str
     commodity_hi: str
+    variety: str = ""
+    grade: str = "Not Specified"
     min_price: int
     max_price: int
     modal_price: int

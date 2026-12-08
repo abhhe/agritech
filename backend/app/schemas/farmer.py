@@ -1,11 +1,14 @@
 from datetime import datetime
+from typing import Literal
 from pydantic import BaseModel, Field
 
 
 class RegisterRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")
     password: str = Field(..., min_length=6, max_length=128)
+    role: Literal["farmer", "fpo_admin", "buyer"] = "farmer"
     name: str = Field(default="Kisan", max_length=120)
+    state: str = Field(default="Bihar", max_length=64)
     district: str = Field(default="Patna", max_length=80)
     village: str = Field(default="", max_length=120)
     preferred_language: str = Field(default="hi", max_length=16)
@@ -19,6 +22,7 @@ class LoginRequest(BaseModel):
 class AuthResponse(BaseModel):
     token: str
     username: str
+    role: str = "farmer"
     client_id: str
     name: str
     district: str

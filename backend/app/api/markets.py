@@ -3,9 +3,22 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
+from app.schemas.mandisetu_market import (
+    AiMarketAdviceRequest,
+    AiMarketAdviceResponse,
+    MarketCompareRequest,
+    MarketComparisonResponse,
+    NetRealizationRequest,
+    NetRealizationResult,
+)
 from app.schemas.market_schemes_knowledge import MarketPricesResponse
 from app.services.ai_service import generate_assistant_reply
+from app.services.market_advisor_service import generate_market_advice
 from app.services.market_service import fetch_market_prices
+from app.services.net_realization_service import (
+    calculate_net_realization,
+    compare_selling_options,
+)
 from app.services.weather_service import BIHAR_DISTRICTS
 
 router = APIRouter(prefix="/markets", tags=["markets"])
@@ -23,6 +36,7 @@ def list_market_metadata():
         "states": ["Bihar"],
         "districts": list(BIHAR_DISTRICTS.keys()),
         "crops": ["Paddy", "Wheat", "Maize", "Potato", "Litchi", "Mustard"],
+        "grades": ["All", "FAQ", "Grade A", "Grade B"],
     }
 
 
@@ -32,6 +46,7 @@ async def get_market_prices(
     district: str = "All",
     market: str = "All",
     crop: str = "All",
+    grade: str = "All",
     include_sample: bool = False,
     db: Session = Depends(get_db),
 ):
@@ -41,8 +56,26 @@ async def get_market_prices(
         district=district,
         market=market,
         crop=crop,
+        grade=grade,
         include_sample=include_sample,
     )
+
+
+@router.post("/net-realization", response_model=NetRealizationResult)
+def compute_net_realization(payload: NetRealizationRequest):
+    return calculate_net_realization(payload)
+
+
+@router.post("/compare", response_model=MarketComparisonResponse)
+async def compare_markets(payload: MarketCompareRequest, db: Session = Depends(get_db)):
+    return await compare_selling_options(db=db, req=payload)
+
+
+@router.post("/ai-advice", response_model=AiMarketAdviceResponse)
+async def get_ai_market_advice(
+    payload: AiMarketAdviceRequest, db: Session = Depends(get_db)
+):
+    return await generate_market_advice(db=db, req=payload)
 
 
 @router.post("/selling-guidance")

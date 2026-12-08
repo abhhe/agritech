@@ -15,6 +15,10 @@ import MandiPrices from './pages/MandiPrices';
 import Recommendations from './pages/Recommendations';
 import Schemes from './pages/Schemes';
 import Knowledge from './pages/Knowledge';
+import MarketComparison from './pages/MarketComparison';
+import BuyerMarketplace from './pages/BuyerMarketplace';
+import OrdersTransactions from './pages/OrdersTransactions';
+import AdminVerification from './pages/AdminVerification';
 import Settings from './pages/Settings';
 import Profile from './pages/Profile';
 
@@ -98,8 +102,10 @@ describe('Kisan Saathi AI Frontend & Accessibility Suite', () => {
 
     const select = screen.getByLabelText('Language Selector');
     fireEvent.change(select, { target: { value: 'en' } });
-    expect(screen.getByText(/Kisan Saathi AI — Your Intelligent Farming Companion/i)).toBeInTheDocument();
+    expect(screen.getByText(/MANDISETU — Know Your Real Net Return Before You Sell/i)).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('en');
+    fireEvent.change(select, { target: { value: 'te' } });
+    expect(document.documentElement.lang).toBe('te');
   });
 
   it('passes axe-core audit on Dashboard and renders Farm Profile card', async () => {
@@ -149,6 +155,10 @@ describe('Kisan Saathi AI Frontend & Accessibility Suite', () => {
       Diagnosis,
       Weather,
       MandiPrices,
+      MarketComparison,
+      BuyerMarketplace,
+      OrdersTransactions,
+      AdminVerification,
       Recommendations,
       Schemes,
       Knowledge,

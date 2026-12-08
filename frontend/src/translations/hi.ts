@@ -1,23 +1,27 @@
 import type { AppTranslations } from './en';
 
 export const hi: AppTranslations = {
-  brand: 'किसान साथी AI',
-  tagline: 'आपका स्मार्ट खेती सहयोगी',
+  brand: 'मंडीसेतु (MANDISETU)',
+  tagline: 'AI-आधारित कृषि बाज़ार बुद्धिमत्ता मंच',
   offlineBanner:
-    'आप अभी ऑफ़लाइन हैं। सहेजे गए लेख, ड्राफ्ट और सिफारिशें ऑफ़लाइन उपलब्ध हैं। लाइव AI, लाइव मौसम और मंडी भाव के लिए इंटरनेट जरूरी है।',
+    'आप अभी ऑफ़लाइन हैं। सहेजी गई जानकारी ऑफ़लाइन उपलब्ध है। लाइव AI और मंडी भाव के लिए इंटरनेट जरूरी है।',
   online: 'ऑनलाइन',
   offline: 'ऑफ़लाइन',
   nav: {
     landing: 'होम',
     dashboard: 'डैशबोर्ड',
-    assistant: 'AI सहायक',
+    assistant: 'AI सलाहकार',
     diagnosis: 'रोग जांच',
     recommendations: 'खेती सलाह',
     weather: 'मौसम',
     markets: 'मंडी भाव',
+    compare: 'बाज़ार तुलना',
+    buyers: 'सत्यापित खरीदार',
+    orders: 'ऑर्डर व भुगतान',
+    admin: 'एडमिन',
     schemes: 'सरकारी योजनाएं',
     knowledge: 'ज्ञान केंद्र',
-    profile: 'प्रोफाइल व इतिहास',
+    profile: 'प्रोफाइल',
     settings: 'सेटिंग्स',
   },
   common: {

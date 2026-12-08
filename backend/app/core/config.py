@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "Kisan Saathi AI"
+    APP_NAME: str = "MANDISETU"
     API_PREFIX: str = "/api"
     ENVIRONMENT: str = "development"
     DATABASE_URL: str = "sqlite:///./kisan_saathi.db"

@@ -10,6 +10,10 @@ const Diagnosis = lazy(() => import('./pages/Diagnosis'));
 const Recommendations = lazy(() => import('./pages/Recommendations'));
 const Weather = lazy(() => import('./pages/Weather'));
 const MandiPrices = lazy(() => import('./pages/MandiPrices'));
+const MarketComparison = lazy(() => import('./pages/MarketComparison'));
+const BuyerMarketplace = lazy(() => import('./pages/BuyerMarketplace'));
+const OrdersTransactions = lazy(() => import('./pages/OrdersTransactions'));
+const AdminVerification = lazy(() => import('./pages/AdminVerification'));
 const Schemes = lazy(() => import('./pages/Schemes'));
 const Knowledge = lazy(() => import('./pages/Knowledge'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -35,6 +39,10 @@ export default function App() {
               <Route path="/recommendations" element={<Recommendations />} />
               <Route path="/weather" element={<Weather />} />
               <Route path="/markets" element={<MandiPrices />} />
+              <Route path="/compare" element={<MarketComparison />} />
+              <Route path="/buyers" element={<BuyerMarketplace />} />
+              <Route path="/orders" element={<OrdersTransactions />} />
+              <Route path="/admin" element={<AdminVerification />} />
               <Route path="/schemes" element={<Schemes />} />
               <Route path="/knowledge" element={<Knowledge />} />
               <Route path="/profile" element={<Profile />} />

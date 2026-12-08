@@ -3,7 +3,16 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import get_optional_user
 from app.database.session import get_db
-from app.models.entities import Farm, FarmerProfile, User, UserPreference
+from app.models.entities import (
+    BuyerOffer,
+    Farm,
+    FarmerProfile,
+    ProduceListing,
+    SellingOrder,
+    SellingRequest,
+    User,
+    UserPreference,
+)
 from app.schemas.farmer import (
     FarmerProfileResponse,
     FarmerProfileUpdate,
@@ -112,6 +121,64 @@ def get_preferences(client_id: str = Query(..., min_length=2), db: Session = Dep
     }
 
 
+@router.get("/dashboard")
+def get_farmer_dashboard(
+    client_id: str = Query(..., min_length=2),
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(FarmerProfile).filter(FarmerProfile.client_id == client_id).first()
+    if profile and profile.user_id and (not user or user.id != profile.user_id):
+        raise HTTPException(status_code=403, detail="Authentication required.")
+    if not profile:
+        return {
+            "produce_count": 0,
+            "open_requests": 0,
+            "pending_offers": 0,
+            "active_orders": 0,
+        }
+    produce_count = (
+        db.query(ProduceListing)
+        .filter(ProduceListing.farmer_profile_id == profile.id)
+        .count()
+    )
+    req_ids = [
+        r.id
+        for r in db.query(SellingRequest.id)
+        .filter(SellingRequest.farmer_profile_id == profile.id)
+        .all()
+    ]
+    open_requests = (
+        db.query(SellingRequest)
+        .filter(
+            SellingRequest.farmer_profile_id == profile.id,
+            SellingRequest.status.in_(["open", "offer_received"]),
+        )
+        .count()
+    )
+    pending_offers = (
+        db.query(BuyerOffer)
+        .filter(
+            BuyerOffer.selling_request_id.in_(req_ids),
+            BuyerOffer.status == "pending",
+        )
+        .count()
+        if req_ids
+        else 0
+    )
+    active_orders = (
+        db.query(SellingOrder)
+        .filter(SellingOrder.farmer_profile_id == profile.id)
+        .count()
+    )
+    return {
+        "produce_count": produce_count,
+        "open_requests": open_requests,
+        "pending_offers": pending_offers,
+        "active_orders": active_orders,
+    }
+
+
 @router.put("/preferences")
 def update_preferences(payload: UserPreferencesUpdate, db: Session = Depends(get_db)):
     pref = db.query(UserPreference).filter(UserPreference.client_id == payload.client_id).first()
@@ -128,4 +195,62 @@ def update_preferences(payload: UserPreferencesUpdate, db: Session = Depends(get
         "language": pref.language,
         "offline_sync_enabled": pref.offline_sync_enabled,
         "voice_enabled": pref.voice_enabled,
+    }
+
+
+@router.get("/dashboard")
+def get_farmer_dashboard(
+    client_id: str = Query(..., min_length=2),
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(FarmerProfile).filter(FarmerProfile.client_id == client_id).first()
+    if profile and profile.user_id and (not user or user.id != profile.user_id):
+        raise HTTPException(status_code=403, detail="Authentication required.")
+    if not profile:
+        return {
+            "produce_count": 0,
+            "open_requests": 0,
+            "pending_offers": 0,
+            "active_orders": 0,
+        }
+    produce_count = (
+        db.query(ProduceListing)
+        .filter(ProduceListing.farmer_profile_id == profile.id)
+        .count()
+    )
+    req_ids = [
+        r.id
+        for r in db.query(SellingRequest.id)
+        .filter(SellingRequest.farmer_profile_id == profile.id)
+        .all()
+    ]
+    open_requests = (
+        db.query(SellingRequest)
+        .filter(
+            SellingRequest.farmer_profile_id == profile.id,
+            SellingRequest.status.in_(["open", "offer_received"]),
+        )
+        .count()
+    )
+    pending_offers = (
+        db.query(BuyerOffer)
+        .filter(
+            BuyerOffer.selling_request_id.in_(req_ids),
+            BuyerOffer.status == "pending",
+        )
+        .count()
+        if req_ids
+        else 0
+    )
+    active_orders = (
+        db.query(SellingOrder)
+        .filter(SellingOrder.farmer_profile_id == profile.id)
+        .count()
+    )
+    return {
+        "produce_count": produce_count,
+        "open_requests": open_requests,
+        "pending_offers": pending_offers,
+        "active_orders": active_orders,
     }

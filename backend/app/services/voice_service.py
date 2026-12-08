@@ -17,7 +17,7 @@ def get_voice_capabilities() -> dict[str, object]:
         "configured_provider": settings.VOICE_PROVIDER,
         "backend_stt_configured": sarvam_ready or bhashini_ready,
         "backend_tts_configured": sarvam_ready or bhashini_ready,
-        "supported_languages": ["en", "hi"],
+        "supported_languages": ["te", "hi", "en"],
         "planned_languages": ["bho", "mai", "mag"],
         "fallback_mode": "browser_web_speech",
     }
@@ -26,7 +26,8 @@ def get_voice_capabilities() -> dict[str, object]:
 async def synthesize_speech(text: str, language: str = "hi") -> VoiceTTSResponse:
     settings = get_settings()
     if settings.VOICE_PROVIDER.lower() == "sarvam" and settings.SARVAM_API_KEY.strip():
-        lang_code = "hi-IN" if language == "hi" else "en-IN"
+        lang_map = {"te": "te-IN", "hi": "hi-IN", "en": "en-IN"}
+        lang_code = lang_map.get(language, "en-IN")
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 resp = await client.post(

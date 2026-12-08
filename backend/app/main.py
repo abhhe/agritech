@@ -5,13 +5,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import (
+    admin,
     assistant,
     auth,
+    buyers,
     diagnosis,
     farmer,
     health,
     knowledge,
     markets,
+    orders,
     recommendations,
     schemes,
     weather,
@@ -77,5 +80,8 @@ app.include_router(diagnosis.router, prefix=settings.API_PREFIX)
 app.include_router(recommendations.router, prefix=settings.API_PREFIX)
 app.include_router(weather.router, prefix=settings.API_PREFIX)
 app.include_router(markets.router, prefix=settings.API_PREFIX)
+app.include_router(buyers.router, prefix=settings.API_PREFIX)
+app.include_router(orders.router, prefix=settings.API_PREFIX)
+app.include_router(admin.router, prefix=settings.API_PREFIX)
 app.include_router(schemes.router, prefix=settings.API_PREFIX)
 app.include_router(knowledge.router, prefix=settings.API_PREFIX)

@@ -38,6 +38,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authUser, setAuthUser] = useState<string | null>(() =>
     localStorage.getItem('kisan_auth_user')
   );
+  const [authRole, setAuthRoleState] = useState<string>(() =>
+    localStorage.getItem('mandisetu_auth_role') || 'farmer'
+  );
+
+  const setAuthRole = (role: string) => {
+    localStorage.setItem('mandisetu_auth_role', role);
+    setAuthRoleState(role);
+  };
 
   const setClientId = (id: string) => {
     localStorage.setItem('kisan_client_id', id);
@@ -68,7 +76,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    document.documentElement.lang = state.language === 'en' ? 'en' : 'hi';
+    document.documentElement.lang =
+      state.language === 'en' ? 'en' : state.language === 'te' ? 'te' : 'hi';
   }, [state.language]);
 
   useEffect(() => {
@@ -148,6 +157,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         clientId,
         authUser,
         setAuthUser,
+        authRole,
+        setAuthRole,
         t: getTranslations(state.language),
       }}
     >
